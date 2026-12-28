@@ -11,8 +11,8 @@ export function FinalCTA() {
     <section aria-label="Start your journey" className="relative flex min-h-[800px] overflow-hidden lg:min-h-[92svh] lg:items-center">
       <div className="absolute inset-x-0 bottom-0 h-[58%] max-lg:mask-t-from-70% lg:h-full">
         <Image
-          src="/images/hero/studio-light-rear.jpg"
-          alt="Deep blue concept car seen from behind, tail lights lit"
+          src="/images/hero/aura-rear.jpg"
+          alt="Silver Hyundai Aura sedan seen from behind"
           fill
           quality={85}
           sizes="(max-width: 1023px) 110vh, (max-aspect-ratio: 16/9) 180vh, 100vw"

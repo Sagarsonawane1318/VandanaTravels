@@ -69,7 +69,7 @@ export function HeroSection() {
         </p>
       </Container>
 
-      <FloatingNote icon={Route} label="Local and outstation trips" className="top-[24%] right-[8%]" delay={9} />
+      <FloatingNote icon={Route} label="Local and outstation trips" className="top-[18%] right-[8%]" delay={9} />
       <FloatingNote icon={PlaneTakeoff} label="Airport transfer enquiries" className="right-[34%] bottom-[11%]" delay={11} />
     </HeroStage>
   );

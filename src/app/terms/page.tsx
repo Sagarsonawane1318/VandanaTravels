@@ -29,12 +29,12 @@ export default function TermsPage() {
       <h2 id="credits">Credits</h2>
       <p>
         The 3D car is adapted from{" "}
-        <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept" rel="noopener noreferrer" target="_blank">
-          Car Concept
+        <a href="https://sketchfab.com/3d-models/2021-hyundai-aura-with-textures-8704d4b199ed4f878b87f4af34c38f79" rel="noopener noreferrer" target="_blank">
+          2021 Hyundai Aura (With Textures)
         </a>{" "}
-        by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, used under{" "}
-        <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer" target="_blank">CC BY 4.0</a>. Colours were changed, logos
-        removed and geometry simplified. It is an illustration, not a vehicle we offer. Photographs are from Pexels.
+        by <a href="https://sketchfab.com/shreyanshchaurasia13" rel="noopener noreferrer" target="_blank">ShreyanshChaurasia_13</a>, used under{" "}
+        <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener noreferrer" target="_blank">CC BY 4.0</a>. Materials were changed and
+        geometry simplified. Hyundai and Aura are trademarks of their owner, which is not affiliated with this website. Photographs are from Pexels.
       </p>
     </LegalPage>
   );

@@ -8,9 +8,9 @@ import { MathUtils, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, type Group
 import { STUDIO_COLOR } from "./Environment";
 import { useGlowTexture } from "./useGlowTexture";
 
-export const CAR_MODEL_URL = "/models/car-model.glb";
+export const CAR_MODEL_URL = "/models/hyundai-aura.glb";
 
-const WHEEL_RADIUS = 0.384;
+const WHEEL_RADIUS = 0.302;
 /** Metres the car appears to roll across the hero scroll. */
 const ROLL_DISTANCE = 2.4;
 
@@ -30,45 +30,50 @@ interface CarModelProps {
   reflection: boolean;
 }
 
-/** Repaints the model to the brand palette. Matched by material name, so an unknown GLB keeps its own look. */
-function restyle(material: MeshStandardMaterial) {
-  const next = material.clone();
-  const physical = next instanceof MeshPhysicalMaterial ? next : null;
+const MATERIAL_PREFIX = "2021_Hyundai_Aura_";
 
-  if (next.name.startsWith("Paint 1")) {
-    next.color.set("#0c47a8");
-    next.metalness = 0.55;
-    next.roughness = 0.28;
-    if (physical) {
-      physical.clearcoat = 1;
-      physical.clearcoatRoughness = 0.04;
-    }
-  } else if (next.name.startsWith("Paint 2")) {
-    next.color.set("#0a0f1a");
-    next.metalness = 0.7;
-    next.roughness = 0.3;
-  } else if (next.name.startsWith("Interior 3")) {
-    next.color.set("#1a2334");
-  } else if (next.name.startsWith("Rim")) {
-    next.color.set("#aab4c4");
-    next.metalness = 1;
-    next.roughness = 0.28;
-  } else if (next.name === "Brake") {
-    next.color.set("#1677ff");
-  } else if (next.name === "Glass" && physical) {
-    // Real transmission needs an extra render pass per frame; tinted alpha reads the same here.
-    physical.transmission = 0;
-    physical.transparent = true;
-    physical.opacity = 0.42;
-    physical.color.set("#0a1424");
-    physical.roughness = 0.02;
-    physical.metalness = 0.4;
-    physical.depthWrite = false;
-  } else if (next.name === "Headlight") {
-    next.emissive.set("#cfe6ff");
-    next.emissiveIntensity = 5;
-  } else if (next.name === "Brakelight") {
-    next.emissiveIntensity = 3;
+interface Finish {
+  color?: string;
+  metalness: number;
+  roughness: number;
+  clearcoat?: number;
+  opacity?: number;
+}
+
+const CHROME: Finish = { color: "#d5dae2", metalness: 1, roughness: 0.14 };
+const GLOSS_BLACK: Finish = { color: "#07090d", metalness: 0.2, roughness: 0.22, clearcoat: 1 };
+
+/** The source model is uniformly matte, so exterior parts get a real finish here. Anything not listed keeps its own look. */
+const FINISHES: Record<string, Finish> = {
+  CarPaint_MainBody_Mix: { metalness: 0.6, roughness: 0.32, clearcoat: 1 },
+  Ex_BlackPaint_Mix: GLOSS_BLACK,
+  Black_Shiny: GLOSS_BLACK,
+  "P-Chrome_Mix": CHROME,
+  "P-Chrome": CHROME,
+  "P-Mirror": { ...CHROME, roughness: 0.03 },
+  LightsChrome: { ...CHROME, roughness: 0.2 },
+  HeadLight_Reflector: { ...CHROME, roughness: 0.1 },
+  Rim: { color: "#c3cad4", metalness: 0.9, roughness: 0.26 },
+  rim_second: { color: "#12151b", metalness: 0.6, roughness: 0.4 },
+  brakedisk: { color: "#8b929c", metalness: 1, roughness: 0.35 },
+  Tyre: { color: "#121316", metalness: 0, roughness: 0.88 },
+  GlassWindsA: { color: "#0a1220", metalness: 0.3, roughness: 0.03, opacity: 0.62 },
+  "P-GlassLights": { color: "#dfe9f7", metalness: 0, roughness: 0.03, opacity: 0.16 },
+  RedGlass: { color: "#a80812", metalness: 0.1, roughness: 0.08, opacity: 0.85 },
+};
+
+function restyle(material: MeshStandardMaterial): MeshStandardMaterial {
+  const finish = FINISHES[material.name.replace(MATERIAL_PREFIX, "")];
+  if (!finish) return material.clone();
+
+  const { color, metalness, roughness, clearcoat = 0, opacity } = finish;
+  const next = new MeshPhysicalMaterial({ name: material.name, side: material.side, metalness, roughness, clearcoat, clearcoatRoughness: 0.04 });
+  next.color.copy(material.color);
+  if (color) next.color.set(color);
+  if (opacity !== undefined) {
+    next.transparent = true;
+    next.opacity = opacity;
+    next.depthWrite = false;
   }
   return next;
 }
@@ -87,17 +92,26 @@ function prepare(source: Object3D) {
   return root;
 }
 
+/** The reflection draws before the translucent floor, so its glass and lamps are veiled like the rest. */
+function mirror(car: Object3D) {
+  const copy = car.clone(true);
+  copy.traverse((node) => {
+    node.renderOrder = -1;
+  });
+  return copy;
+}
+
 interface RollingPart {
   node: Object3D;
   restAngle: number;
 }
 
-/** Rims, tyres and discs turn; brake pads stay still. */
+/** Rims, tyres and discs turn together. */
 function findRollingParts(root: Object3D): RollingPart[] {
   const parts: RollingPart[] = [];
   root.traverse(({ name, children }) => {
     if (!/^Wheel(Front|Rear)[LR]$/.test(name)) return;
-    for (const node of children) if (!node.name.includes("BrakePad")) parts.push({ node, restAngle: node.rotation.x });
+    for (const node of children) parts.push({ node, restAngle: node.rotation.x });
   });
   return parts;
 }
@@ -105,7 +119,7 @@ function findRollingParts(root: Object3D): RollingPart[] {
 export function CarModel({ from, to, progress, interactive, reflection }: CarModelProps) {
   const { scene } = useGLTF(CAR_MODEL_URL, false, true);
   const car = useMemo(() => prepare(scene), [scene]);
-  const mirrored = useMemo(() => (reflection ? car.clone(true) : null), [car, reflection]);
+  const mirrored = useMemo(() => (reflection ? mirror(car) : null), [car, reflection]);
   const shadow = useGlowTexture();
   const group = useRef<Group>(null);
   const rolling = useRef<RollingPart[]>([]);
@@ -148,11 +162,11 @@ export function CarModel({ from, to, progress, interactive, reflection }: CarMod
         </>
       )}
       {/* Wide soft shadow, then a denser core under the body */}
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.004, 0.24]} scale={[5, 7.4, 1]} renderOrder={2}>
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.004, 0]} scale={[4.4, 6.6, 1]} renderOrder={2}>
         <planeGeometry />
         <meshBasicMaterial alphaMap={shadow} color="#12305f" transparent opacity={0.5} depthWrite={false} toneMapped={false} />
       </mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.006, 0.24]} scale={[3.4, 6, 1]} renderOrder={3}>
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.006, 0]} scale={[2.9, 5.6, 1]} renderOrder={3}>
         <planeGeometry />
         <meshBasicMaterial alphaMap={shadow} color="#0a1730" transparent opacity={0.8} depthWrite={false} />
       </mesh>

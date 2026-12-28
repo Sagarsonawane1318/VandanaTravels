@@ -25,7 +25,7 @@ export interface CarSceneProps {
 
 const WIDE = {
   from: { position: [1.62, 0, -0.3], yaw: -0.74, scale: 1 },
-  to: { position: [0, 0, 0.4], yaw: -1.5, scale: 1.08 },
+  to: { position: [0, 0, 0.4], yaw: -1.5, scale: 0.92 },
 } satisfies Record<string, CarPose>;
 
 const TALL = {
